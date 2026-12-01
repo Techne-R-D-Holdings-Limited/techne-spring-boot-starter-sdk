@@ -1,6 +1,7 @@
 package com.technehq.boot.exception;
 
 import cn.dev33.satoken.exception.*;
+import cn.dev33.satoken.sign.exception.SaSignException;
 import cn.hutool.core.exceptions.ExceptionUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;

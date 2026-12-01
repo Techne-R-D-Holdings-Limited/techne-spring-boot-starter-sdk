@@ -1,6 +1,6 @@
 # techne-spring-boot-starter 使用说明
 
-`techne-spring-boot-starter` 是一个基于 **Spring Boot 3** 的自动装配 starter 库（非可运行应用），集成了鉴权、限流、统一响应、全局异常、MyBatis-Plus、Redis 缓存、接口文档、国际化、短信、对象存储等一批企业级开发常用能力，引入后即可快速搭建项目骨架。
+`techne-spring-boot-starter` 是一个基于 **Spring Boot 4** 的自动装配 starter 库（非可运行应用），集成了鉴权、限流、统一响应、全局异常、MyBatis-Plus、Redis 缓存、接口文档、国际化、短信、对象存储等一批企业级开发常用能力，引入后即可快速搭建项目骨架。
 
 > 历史说明：本库由 takeshi 项目迁移而来，根包、类名、配置前缀均已统一为 `techne` / `com.technehq.boot`；部分类的 `@author` 仍保留原作者署名。
 
@@ -49,7 +49,7 @@
 <dependency>
     <groupId>com.technehq.boot</groupId>
     <artifactId>techne-spring-boot-starter</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>1.1.2</version>
 </dependency>
 ```
 
@@ -64,10 +64,10 @@
 
 引入本库后将**自动传递**以下核心依赖（无需重复声明）：
 
-- `spring-boot-starter-aop` / `spring-boot-starter-validation` / `spring-boot-starter-actuator`
+- `spring-boot-starter-aspectj` / `spring-boot-starter-validation` / `spring-boot-starter-actuator`
 - `redisson-spring-boot-starter`（Redis 客户端）
-- `mybatis-plus-spring-boot3-starter` + `mybatis-plus-jsqlparser`
-- `sa-token-spring-boot3-starter` + `sa-token-redisson-spring-boot-starter`（鉴权）
+- `mybatis-plus-spring-boot4-starter` + `mybatis-plus-jsqlparser`
+- `sa-token-spring-boot4-starter` + `sa-token-redisson-spring-boot-starter`（鉴权）
 - `springdoc-openapi-starter-webmvc-ui`（接口文档）
 - `hutool-all`、`gson`、`libphonenumber`、`tika-core`、`jts-core`、`spring-retry`、`micrometer-tracing-bridge-brave` 等
 
@@ -311,7 +311,7 @@ public class SaTokenConfig implements TechneSaTokenConfig {
 |--------|------|
 | `timestamp` | 请求时间戳（毫秒），超出允许偏差则拒绝 |
 | `nonce` | 一次性随机串，重复使用则拒绝（防重放） |
-| `sign` | 签名值：`md5(排序后的参数串 + "&key=" + secretKey)`（由 `TechneSaSignTemplate` 实现，参数包含 URL 参数与 JSON Body） |
+| `sign` | 签名值：`md5(排序后的参数串 + "&key=" + secretKey)`（由 `TechneSaSignTemplate` 实现，参数包含 URL 参数与 JSON Body；数值按 JSON 原始标量文本参与签名） |
 
 签名校验失败返回 code `4001`。
 

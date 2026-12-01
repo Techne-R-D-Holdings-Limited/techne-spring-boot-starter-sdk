@@ -1,9 +1,9 @@
 package com.technehq.boot.jackson;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.datatype.jsr310.ser.InstantSerializerBase;
 import com.technehq.boot.constants.TechneConstants;
-import org.springframework.boot.jackson.JsonComponent;
+import org.springframework.boot.jackson.JacksonComponent;
+import tools.jackson.databind.ext.javatime.ser.InstantSerializerBase;
 
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -13,7 +13,7 @@ import java.time.format.DateTimeFormatter;
  *
  * @author 七濑武【Nanase Takeshi】
  */
-@JsonComponent
+@JacksonComponent
 public class TechneInstantSerializer extends InstantSerializerBase<Instant> {
 
     /**
@@ -36,13 +36,13 @@ public class TechneInstantSerializer extends InstantSerializerBase<Instant> {
      * @param formatter    formatter
      * @param shape        shape
      */
-    protected TechneInstantSerializer(TechneInstantSerializer base, Boolean useTimestamp, DateTimeFormatter formatter, JsonFormat.Shape shape) {
-        super(base, useTimestamp, base._useNanoseconds, formatter, shape);
+    protected TechneInstantSerializer(TechneInstantSerializer base, DateTimeFormatter formatter, Boolean useTimestamp, JsonFormat.Shape shape) {
+        super(base, formatter, useTimestamp, base._useNanoseconds, shape);
     }
 
     @Override
-    protected InstantSerializerBase<Instant> withFormat(Boolean useTimestamp, DateTimeFormatter formatter, JsonFormat.Shape shape) {
-        return new TechneInstantSerializer(this, useTimestamp, formatter, shape);
+    protected InstantSerializerBase<Instant> withFormat(DateTimeFormatter formatter, Boolean useTimestamp, JsonFormat.Shape shape) {
+        return new TechneInstantSerializer(this, formatter, useTimestamp, shape);
     }
 
 }

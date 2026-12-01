@@ -1,7 +1,7 @@
 package com.technehq.boot.util;
 
-import cn.dev33.satoken.SaManager;
 import cn.dev33.satoken.context.SaHolder;
+import cn.dev33.satoken.sign.SaSignManager;
 import cn.dev33.satoken.spring.SpringMVCUtil;
 import cn.hutool.core.codec.Base64;
 import cn.hutool.core.convert.impl.CollectionConverter;
@@ -170,7 +170,7 @@ public final class TechneUtil {
      * @return 签名后的值
      */
     public static String signParams() {
-        return ((TechneSaSignTemplate) SaManager.getSaSignTemplate()).createSign(SaHolder.getRequest());
+        return ((TechneSaSignTemplate) SaSignManager.getSaSignTemplate()).createSign(SaHolder.getRequest());
     }
 
     /**

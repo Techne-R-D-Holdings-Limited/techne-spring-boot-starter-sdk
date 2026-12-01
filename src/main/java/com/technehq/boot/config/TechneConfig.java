@@ -19,7 +19,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureOrder;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.boot.autoconfigure.data.redis.RedisProperties;
+import org.springframework.boot.data.redis.autoconfigure.DataRedisProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
@@ -118,12 +118,12 @@ public class TechneConfig {
     /**
      * 统一配置，解决前后端交互大数值类型精度丢失的问题
      *
-     * @param builder Jackson2ObjectMapperBuilder
      * @return ObjectMapper
      */
     @Bean
     @ConditionalOnMissingBean
-    public ObjectMapper objectMapper(Jackson2ObjectMapperBuilder builder) {
+    public ObjectMapper objectMapper() {
+        Jackson2ObjectMapperBuilder builder = Jackson2ObjectMapperBuilder.json();
         SimpleModule simpleModule = new SimpleModule("NumberToString", PackageVersion.VERSION)
                 .addSerializer(Long.class, ToStringSerializer.instance)
                 .addSerializer(Long.TYPE, ToStringSerializer.instance)
@@ -169,7 +169,7 @@ public class TechneConfig {
      */
     @Bean(destroyMethod = "shutdown")
     @ConditionalOnMissingBean
-    public RedissonClient redissonClient(RedisProperties redisProperties, ObjectMapper objectMapper) {
+    public RedissonClient redissonClient(DataRedisProperties redisProperties, ObjectMapper objectMapper) {
         Config config = new Config();
         config.setCodec(new JsonJacksonCodec(objectMapper));
         SingleServerConfig singleServerConfig =

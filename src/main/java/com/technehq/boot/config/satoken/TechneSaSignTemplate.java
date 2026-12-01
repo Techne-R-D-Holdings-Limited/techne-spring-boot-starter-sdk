@@ -2,25 +2,23 @@ package com.technehq.boot.config.satoken;
 
 import cn.dev33.satoken.SaManager;
 import cn.dev33.satoken.context.model.SaRequest;
-import cn.dev33.satoken.error.SaErrorCode;
-import cn.dev33.satoken.exception.SaSignException;
-import cn.dev33.satoken.sign.SaSignTemplate;
+import cn.dev33.satoken.sign.SaSignManager;
+import cn.dev33.satoken.sign.error.SaSignErrorCode;
+import cn.dev33.satoken.sign.exception.SaSignException;
+import cn.dev33.satoken.sign.template.SaSignTemplate;
 import cn.dev33.satoken.util.SaFoxUtil;
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.map.MapUtil;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.technehq.boot.config.security.CachedBodyHttpServletRequest;
 import com.technehq.boot.constants.RequestConstants;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
+import jakarta.annotation.PostConstruct;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.*;
 
 import static cn.dev33.satoken.SaManager.log;
 
@@ -34,6 +32,16 @@ import static cn.dev33.satoken.SaManager.log;
 public class TechneSaSignTemplate extends SaSignTemplate {
 
     private final ObjectMapper objectMapper;
+
+    /**
+     * Sa-Token does not discover arbitrary {@link Component} instances as its
+     * global sign template. Register this instance explicitly so request
+     * validation and {@code TechneUtil.signParams()} use the same algorithm.
+     */
+    @PostConstruct
+    void registerAsGlobalTemplate() {
+        SaSignManager.setSaSignTemplate(this);
+    }
 
     /**
      * body
@@ -71,7 +79,7 @@ public class TechneSaSignTemplate extends SaSignTemplate {
     @Override
     public String createSign(Map<String, ?> paramsMap) {
         String secretKey = this.getSecretKey();
-        SaSignException.notEmpty(secretKey, "The secret key participating in parameter signature cannot be empty.", SaErrorCode.CODE_12201);
+        SaSignException.notEmpty(secretKey, "The secret key participating in parameter signature cannot be empty.", SaSignErrorCode.CODE_12201);
         // 如果调用者不小心传入了 sign 参数，则此处需要将 sign 参数排除在外
         if (paramsMap.containsKey(sign)) {
             // 为了保证不影响原有的 paramsMap，此处需要再复制一份
@@ -108,7 +116,7 @@ public class TechneSaSignTemplate extends SaSignTemplate {
     @Override
     public void checkTimestamp(long timestamp) {
         if (!this.isValidTimestamp(timestamp)) {
-            throw new SaSignException("timestamp beyond the allowed range：" + timestamp).setCode(SaErrorCode.CODE_12203);
+            throw new SaSignException("timestamp beyond the allowed range：" + timestamp).setCode(SaSignErrorCode.CODE_12203);
         }
     }
 
@@ -155,7 +163,7 @@ public class TechneSaSignTemplate extends SaSignTemplate {
     @Override
     public void checkSign(Map<String, ?> paramsMap, String sign) {
         if (!this.isValidSign(paramsMap, sign)) {
-            throw new SaSignException("Invalid signature：" + sign).setCode(SaErrorCode.CODE_12202);
+            throw new SaSignException("Invalid signature：" + sign).setCode(SaSignErrorCode.CODE_12202);
         }
     }
 
@@ -252,24 +260,9 @@ public class TechneSaSignTemplate extends SaSignTemplate {
         if (!HttpMethod.GET.matches(request.getMethod())
                 && request.getSource() instanceof CachedBodyHttpServletRequest cachedBodyHttpServletRequest) {
             JsonNode jsonNode = objectMapper.readTree(cachedBodyHttpServletRequest.getInputStream());
-            if (!jsonNode.isNull()) {
+            if (jsonNode != null && !jsonNode.isNull()) {
                 if (jsonNode.isObject()) {
-                    Map<String, Object> map = objectMapper.convertValue(jsonNode, new TypeReference<Map<String, Object>>() {
-                    });
-                    if (CollUtil.isNotEmpty(map)) {
-                        // 对 Object 和 Array 类型的值进行序列化处理
-                        for (Map.Entry<String, Object> entry : map.entrySet()) {
-                            Object value = entry.getValue();
-                            if (value == null) {
-                                paramMap.put(entry.getKey(), null);
-                            } else if (value instanceof String) {
-                                paramMap.put(entry.getKey(), (String) value);
-                            } else {
-                                // 对于非字符串类型（Object/Array）进行 JSON 序列化
-                                paramMap.put(entry.getKey(), objectMapper.writeValueAsString(value));
-                            }
-                        }
-                    }
+                    addJsonFields(paramMap, jsonNode, null);
                 } else {
                     paramMap.put(BODY, objectMapper.writeValueAsString(jsonNode));
                 }
@@ -291,23 +284,9 @@ public class TechneSaSignTemplate extends SaSignTemplate {
         if (!HttpMethod.GET.matches(request.getMethod())
                 && request.getSource() instanceof CachedBodyHttpServletRequest cachedBodyHttpServletRequest) {
             JsonNode jsonNode = objectMapper.readTree(cachedBodyHttpServletRequest.getInputStream());
-            if (!jsonNode.isNull()) {
+            if (jsonNode != null && !jsonNode.isNull()) {
                 if (jsonNode.isObject()) {
-                    Map<String, Object> map = objectMapper.convertValue(jsonNode, new TypeReference<Map<String, Object>>() {
-                    });
-                    if (CollUtil.isNotEmpty(map)) {
-                        for (String paramName : paramNames) {
-                            Object value = map.get(paramName);
-                            if (value == null) {
-                                paramMap.put(paramName, null);
-                            } else if (value instanceof String) {
-                                paramMap.put(paramName, (String) value);
-                            } else {
-                                // 对于非字符串类型（Object/Array）进行 JSON 序列化
-                                paramMap.put(paramName, objectMapper.writeValueAsString(value));
-                            }
-                        }
-                    }
+                    addJsonFields(paramMap, jsonNode, Set.of(paramNames));
                 } else {
                     paramMap.put(BODY, objectMapper.writeValueAsString(jsonNode));
                 }
@@ -317,6 +296,30 @@ public class TechneSaSignTemplate extends SaSignTemplate {
         paramMap.put(nonce, request.getHeader(RequestConstants.Header.NONCE));
         paramMap.put(sign, request.getHeader(RequestConstants.Header.SIGN));
         return paramMap;
+    }
+
+    /**
+     * Adds JSON body fields without using {@code ObjectMapper.convertValue}.
+     * Jackson's map conversion can serialize numeric JSON values differently
+     * from the number literal sent by the client, which caused valid requests
+     * containing doubles to fail signature validation. {@link JsonNode#asText}
+     * has stable scalar semantics; nested values remain compact JSON.
+     */
+    @SneakyThrows
+    private void addJsonFields(Map<String, String> target, JsonNode objectNode, Set<String> acceptedNames) {
+        for (Map.Entry<String, JsonNode> field : objectNode.properties()) {
+            if (acceptedNames != null && !acceptedNames.contains(field.getKey())) {
+                continue;
+            }
+            JsonNode value = field.getValue();
+            if (value == null || value.isNull() || value.isMissingNode()) {
+                target.put(field.getKey(), null);
+            } else if (value.isArray() || value.isObject()) {
+                target.put(field.getKey(), objectMapper.writeValueAsString(value));
+            } else {
+                target.put(field.getKey(), value.asText());
+            }
+        }
     }
 
 }

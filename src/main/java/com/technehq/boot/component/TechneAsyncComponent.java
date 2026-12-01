@@ -13,6 +13,7 @@ import io.micrometer.tracing.TraceContext;
 import io.micrometer.tracing.Tracer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
@@ -35,7 +36,7 @@ public class TechneAsyncComponent {
 
     private final DataSource dataSource;
 
-    private final Tracer tracer;
+    private final ObjectProvider<Tracer> tracerProvider;
 
     /**
      * 新增一条接口请求相关信息到数据库
@@ -69,7 +70,12 @@ public class TechneAsyncComponent {
             tbSysLog.setRequestHeader(GsonUtil.toJson(headerMap));
             tbSysLog.setRequestParams(paramObjectValue);
             tbSysLog.setResponseData(StrUtil.emptyToNull(responseData));
-            tbSysLog.setTraceId(Optional.ofNullable(tracer.currentSpan()).map(Span::context).map(TraceContext::traceId).orElse(null));
+            Tracer tracer = tracerProvider.getIfAvailable();
+            tbSysLog.setTraceId(Optional.ofNullable(tracer)
+                                     .map(Tracer::currentSpan)
+                                     .map(Span::context)
+                                     .map(TraceContext::traceId)
+                                     .orElse(null));
             tbSysLog.setSuccessful(this.successful(responseData));
             tbSysLog.setRequestTime(startTime);
             tbSysLog.setCostTimeMillis(totalTimeMillis);

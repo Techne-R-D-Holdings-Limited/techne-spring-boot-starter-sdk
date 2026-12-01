@@ -6,6 +6,7 @@ import io.micrometer.tracing.Tracer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureOrder;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -31,7 +32,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 @RequiredArgsConstructor
 public class ThreadPoolConfig {
 
-    private final Tracer tracer;
+    private final ObjectProvider<Tracer> tracerProvider;
 
     @Value("${server.port:8080}")
     private Integer serverPort;
@@ -50,6 +51,10 @@ public class ThreadPoolConfig {
     @ConditionalOnMissingBean
     public TaskDecorator taskDecorator() {
         return runnable -> {
+            Tracer tracer = tracerProvider.getIfAvailable();
+            if (tracer == null) {
+                return runnable;
+            }
             Span currentSpan = tracer.currentSpan();
             if (currentSpan == null) {
                 return runnable;

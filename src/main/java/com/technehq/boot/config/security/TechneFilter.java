@@ -24,6 +24,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.util.AntPathMatcher;
@@ -52,7 +53,7 @@ public class TechneFilter extends OncePerRequestFilter {
 
     private final MultipartResolver multipartResolver;
 
-    private final Tracer tracer;
+    private final ObjectProvider<Tracer> tracerProvider;
 
     @Value("${techne.enable-response-data-log:true}")
     private boolean enableResponseDataLog;
@@ -84,7 +85,12 @@ public class TechneFilter extends OncePerRequestFilter {
         // 如果接口返回值是流式响应，则应将流式响应接口路径配置在excludeUrl中，这样就不会记录日志，否则会无法持续返回流
         if (excludeUrlList.stream().noneMatch(item -> antPathMatcher.match(item, servletPath))) {
             Instant startTime = Instant.now();
-            String stopWatchId = Optional.ofNullable(tracer.currentSpan()).map(Span::context).map(TraceContext::traceId).orElse("");
+            Tracer tracer = tracerProvider.getIfAvailable();
+            String stopWatchId = Optional.ofNullable(tracer)
+                                         .map(Tracer::currentSpan)
+                                         .map(Span::context)
+                                         .map(TraceContext::traceId)
+                                         .orElse("");
             StopWatch stopWatch = new StopWatch(stopWatchId);
             stopWatch.start();
             if (multipartResolver.isMultipart(request)) {

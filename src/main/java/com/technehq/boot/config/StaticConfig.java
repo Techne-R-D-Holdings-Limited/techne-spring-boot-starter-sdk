@@ -10,7 +10,7 @@ import com.technehq.boot.constants.TechneConstants;
 import com.technehq.boot.util.TechneUtil;
 import lombok.extern.slf4j.Slf4j;
 import net.dreamlu.mica.auto.annotation.AutoRunListener;
-import org.springframework.boot.ConfigurableBootstrapContext;
+import org.springframework.boot.bootstrap.ConfigurableBootstrapContext;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringApplicationRunListener;
 import org.springframework.boot.context.ApplicationPidFileWriter;

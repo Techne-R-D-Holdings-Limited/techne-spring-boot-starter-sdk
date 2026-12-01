@@ -1,12 +1,12 @@
 package com.technehq.boot.config.satoken;
 
-import cn.dev33.satoken.SaManager;
 import cn.dev33.satoken.context.model.SaRequest;
-import cn.dev33.satoken.exception.SaSignException;
 import cn.dev33.satoken.fun.SaParamFunction;
 import cn.dev33.satoken.router.SaRouter;
 import cn.dev33.satoken.servlet.model.SaRequestForServlet;
-import cn.dev33.satoken.sign.SaSignUtil;
+import cn.dev33.satoken.sign.SaSignManager;
+import cn.dev33.satoken.sign.exception.SaSignException;
+import cn.dev33.satoken.sign.template.SaSignUtil;
 import cn.dev33.satoken.strategy.SaAnnotationStrategy;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.unit.DataSizeUtil;
@@ -293,7 +293,7 @@ public class TechneInterceptor implements HandlerInterceptor {
      * @param saRequest     saRequest
      */
     private void verifySign(boolean passSignature, boolean passTimestamp, SaRequest saRequest) {
-        if (!passSignature && StrUtil.isNotBlank(SaManager.getSaSignTemplate().getSecretKey())) {
+        if (!passSignature && StrUtil.isNotBlank(SaSignManager.getSaSignTemplate().getSecretKey())) {
             SaSignUtil.checkRequest(saRequest);
         } else if (!passTimestamp) {
             String timestampValue = saRequest.getHeader(RequestConstants.Header.TIMESTAMP);
