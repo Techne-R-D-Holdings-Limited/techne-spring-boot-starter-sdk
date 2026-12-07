@@ -258,7 +258,8 @@ public class TechneSaSignTemplate extends SaSignTemplate {
     private Map<String, String> getAllParamMap(SaRequest request) {
         Map<String, String> paramMap = new HashMap<>(request.getParamMap());
         if (!HttpMethod.GET.matches(request.getMethod())
-                && request.getSource() instanceof CachedBodyHttpServletRequest cachedBodyHttpServletRequest) {
+                && request.getSource() instanceof CachedBodyHttpServletRequest cachedBodyHttpServletRequest
+                && cachedBodyHttpServletRequest.hasCachedBody()) {
             JsonNode jsonNode = objectMapper.readTree(cachedBodyHttpServletRequest.getInputStream());
             if (jsonNode != null && !jsonNode.isNull()) {
                 if (jsonNode.isObject()) {
@@ -282,7 +283,8 @@ public class TechneSaSignTemplate extends SaSignTemplate {
             paramMap.put(paramName, request.getParam(paramName));
         }
         if (!HttpMethod.GET.matches(request.getMethod())
-                && request.getSource() instanceof CachedBodyHttpServletRequest cachedBodyHttpServletRequest) {
+                && request.getSource() instanceof CachedBodyHttpServletRequest cachedBodyHttpServletRequest
+                && cachedBodyHttpServletRequest.hasCachedBody()) {
             JsonNode jsonNode = objectMapper.readTree(cachedBodyHttpServletRequest.getInputStream());
             if (jsonNode != null && !jsonNode.isNull()) {
                 if (jsonNode.isObject()) {

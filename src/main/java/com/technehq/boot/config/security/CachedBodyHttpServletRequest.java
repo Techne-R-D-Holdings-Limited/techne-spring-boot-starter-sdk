@@ -29,6 +29,18 @@ public class CachedBodyHttpServletRequest extends HttpServletRequestWrapper {
         this.cachedBody = StreamUtils.copyToByteArray(requestInputStream);
     }
 
+    /**
+     * Whether the original request supplied any body bytes.
+     *
+     * <p>This deliberately checks bytes rather than {@code Content-Length}:
+     * chunked requests do not necessarily carry a content length.</p>
+     *
+     * @return {@code true} when the cached request body is not empty
+     */
+    public boolean hasCachedBody() {
+        return this.cachedBody.length > 0;
+    }
+
     @Override
     public ServletInputStream getInputStream() throws IOException {
         return new CachedBodyServletInputStream(this.cachedBody);

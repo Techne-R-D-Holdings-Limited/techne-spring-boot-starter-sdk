@@ -311,7 +311,7 @@ public class SaTokenConfig implements TechneSaTokenConfig {
 |--------|------|
 | `timestamp` | 请求时间戳（毫秒），超出允许偏差则拒绝 |
 | `nonce` | 一次性随机串，重复使用则拒绝（防重放） |
-| `sign` | 签名值：`md5(排序后的参数串 + "&key=" + secretKey)`（由 `TechneSaSignTemplate` 实现，参数包含 URL 参数与 JSON Body；数值按 JSON 原始标量文本参与签名） |
+| `sign` | 签名值：`md5(排序后的参数串 + "&key=" + secretKey)`（由 `TechneSaSignTemplate` 实现，参数包含 query/form 参数与非空 JSON Body；空 Body 不加入 `body=null`，路径参数不参与签名；数值按 JSON 原始标量文本参与签名） |
 
 签名校验失败返回 code `4001`。
 
